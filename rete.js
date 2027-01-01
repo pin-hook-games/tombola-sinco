@@ -22,10 +22,10 @@ const tell=p=>{for(const s of subs)if(s.match(p))s.fire()};
 const ready=(async()=>{const m=await crypto.subtle.importKey('raw',enc.encode(T.code),'PBKDF2',false,['deriveBits']);
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('tombola-e-sinco'),iterations:100000,hash:'SHA-256'},m,512);
  key=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);base='tombola-sinco/'+hex(bits.slice(32,48));
- for(const url of BROKERS){const c=mqtt.connect(url,{clientId:'ts'+rand(14),clean:true,keepalive:25,reconnectPeriod:2000,connectTimeout:8000,queueQoSZero:false});clients.push(c);
+ for(const url of BROKERS){const c=mqtt.connect(url,{clientId:'ts'+rand(14),clean:true,keepalive:10,reconnectPeriod:1000,connectTimeout:8000,queueQoSZero:false});clients.push(c);
   c.on('connect',()=>c.subscribe(base+'/#',{qos:1},e=>{if(e)return;const on=online;online=true;setTimeout(stato,500);
    // dopo un distacco ripropone le proprie ultime versioni, se il server ne ha di più vecchie
-   setTimeout(async()=>{booted=true;tell('live/state');tell('players/');for(const p in store)if(store[p].mine)c.publish(base+'/'+p,await seal(pick(store[p])),{qos:1,retain:true})},on?300:1800)}));
+   setTimeout(async()=>{booted=true;tell('live/state');tell('players/');for(const p in store)if(store[p].mine)c.publish(base+'/'+p,await seal(pick(store[p])),{qos:1,retain:true})},on?3500:1800)}));
   c.on('message',async(t,b)=>{const p=t.slice(base.length+1);if(!/^(live\/state|players\/[A-Z0-9]{1,20})$/.test(p)||b.length>300000)return;let e;try{e=await unseal(new Uint8Array(b))}catch(x){return}
    if(!e||!Number.isFinite(e.q)||e.p!==p||!newer(e,store[p]))return;store[p]={q:e.q,u:String(e.u),p,d:e.d&&typeof e.d==='object'?e.d:null,mine:false};if(booted||p==='live/state')tell(p)});c.on('error',()=>{});c.on('close',()=>setTimeout(stato,2500))}
 })();
@@ -38,7 +38,9 @@ const snap=(id,s)=>({id,exists:!!(s&&s.d),data:()=>s&&s.d?JSON.parse(JSON.string
 const db={doc:p=>({set:d=>write(p,d),delete:()=>write(p,null),onSnapshot(f){let last;const s={match:x=>x===p,fire(){if(!booted&&!store[p])return;const k=store[p]?store[p].q+store[p].u:'-';if(k===last)return;last=k;f(snap(p.split('/')[1],store[p]))}};subs.push(s);ready.then(()=>s.fire())}}),
  collection:n=>({limit(){return this},onSnapshot(f){const s={match:x=>x.startsWith(n+'/'),fire(){if(booted)f({docs:Object.keys(store).filter(p=>p.startsWith(n+'/')&&store[p].d).sort((a,b)=>(store[a].d.since||0)-(store[b].d.since||0)||(a<b?-1:1)).map(p=>snap(p.slice(n.length+1),store[p]))})}};subs.push(s);ready.then(()=>s.fire())}})};
 T.connesso=()=>clients.some(c=>c.connected);
-const back=()=>{if(document.visibilityState==='visible')for(const c of clients)if(!c.connected)try{c.reconnect()}catch(e){}};
-document.addEventListener('visibilitychange',back);addEventListener('online',back);
+// Con lo schermo bloccato il telefono chiude la rete senza dirlo: al ritorno si ricollega sempre da zero.
+const rifai=c=>{try{c.connected||c.reconnecting?c.end(true,()=>c.reconnect()):c.reconnect()}catch(e){}};
+let via=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){via=Date.now();return}if(!via||Date.now()-via>1500||!T.connesso())clients.forEach(rifai);via=0});
+addEventListener('pageshow',e=>{if(e.persisted)clients.forEach(rifai)});addEventListener('online',()=>clients.forEach(rifai));
 window.claude={use:async n=>n==='db'?(await ready,db):{isOwner:async()=>get('ts-mio-'+T.code)==='1',canEdit:async()=>true,can:async()=>true,id:async()=>uid}};
 })();

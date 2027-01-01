@@ -101,7 +101,7 @@ summary{font-size:25px;color:var(--p);min-height:44px;padding:8px 0;cursor:point
 <div class="sheet"><details id="dt"><summary class="big" id="pt"></summary>
 <label id="mel"><span>Il tuo nome</span><input id="me" maxlength="20" autocomplete="off" style="margin-bottom:10px"></label>
 <div id="who" class="row" style="margin-bottom:12px"></div><p id="free" style="margin-bottom:8px"></p><div class="nums" id="pick"></div></details><p id="tell" style="margin:10px 0 0"></p>
-<label class="sw"><input type="checkbox" id="self"><span>Segna da sole le estrazioni</span></label>
+<label class="sw" id="slf" style="border-radius:6px"><input type="checkbox" id="self"><span>Segna da sole le estrazioni</span></label>
 <button id="fv" class="go" style="width:100%">Attiva la voce su questo telefono</button></div>
 <div id="cards"></div>
 <button id="wipe" style="width:100%;margin-bottom:30px">Togli tutti i segni</button>
@@ -411,9 +411,10 @@ $('me').oninput=e=>{S.me=e.target.value;window.Tavolo.put('ts-nome',S.me.trim())
 $('self').onchange=e=>{S.self=e.target.checked;cards();save()};
 {const b=$('wipe'),t=b.textContent;let h=0;b.onclick=()=>{if(h){clearTimeout(h);h=0;b.textContent=t;for(const n of S.cards[S.game])delete S.marks[S.game+n];cards();save()}else{b.textContent='Tocca ancora per confermare';h=setTimeout(()=>{h=0;b.textContent=t},2500)}}}
 $('cards').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const g=S.game,id=g+b.dataset.n,k=+b.dataset.k;
- // Con "Segna da sole" attivo un tocco passa al manuale, tenendo i segni già messi.
- if(S.self){S.self=false;const on=new Set(S.d[g]);for(const n of S.cards[g])S.marks[g+n]=card(g,n).filter(x=>(g==='s'||x)&&on.has(x))}
+ // Con "Segna da sole" attivo i tocchi non contano: lo spiega invece di spegnerlo.
+ if(S.self){const t=$('tell');t.textContent='Le estrazioni si segnano da sole. Per segnare a mano togli la spunta qui sotto.';const o=$('slf');o.style.outline='3px solid #ffcf5a';if(navigator.vibrate)navigator.vibrate(40);toast('Le carte si segnano da sole. Per farlo a mano togli la spunta in alto.');setTimeout(()=>o.style.outline='',2500);return}
  const m=new Set(S.marks[id]||[]);m.has(k)?m.delete(k):m.add(k);S.marks[id]=[...m];const y=scrollY;cards();scrollTo(0,y);save()};
+let tt=0;function toast(x){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:14px;right:14px;bottom:18px;z-index:8;background:var(--p);color:#fff;border-radius:8px;padding:12px 16px;text-align:center;box-shadow:var(--sh)';document.body.append(t)}t.textContent=x;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
 const views=['tabellone','cartelle','quote','regole'];
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(views.includes(h)&&h!==S.view){S.view=h;all()}});
 function start(d){if(!loading)load();let o=d&&d.d?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
