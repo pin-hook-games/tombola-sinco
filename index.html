@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Tombola e Sinco</title>
+<meta name="description" content="Tombola e sinco da giocare insieme, ognuno dal proprio telefono.">
+<meta property="og:title" content="Tombola e Sinco"><meta property="og:description" content="Entra al tavolo: ognuno gioca dal suo telefono, senza registrarsi."><meta property="og:image" content="https://pin-hook-games.github.io/tombola-sinco/icone/icona-512.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone/icona-192.png"><link rel="apple-touch-icon" href="icone/icona-180.png">
+<meta name="theme-color" content="#2c1a0f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tombola e Sinco"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:'DM Serif Display';src:url(font/serif.woff2);font-display:swap}@font-face{font-family:'Source Sans 3';font-weight:400;src:url(font/sans-400.woff2);font-display:swap}@font-face{font-family:'Source Sans 3';font-weight:600;src:url(font/sans-600.woff2);font-display:swap}@font-face{font-family:'Source Sans 3';font-weight:700;src:url(font/sans-700.woff2);font-display:swap}
+:root{color-scheme:light;--p:#9a1b1f;--ink:#2a1b10;--cream:#f4ead2;--paper:#efe4ca url(img/cartone.webp) 0 0/300px;--sh:0 1px 1px #0006,0 5px 12px #0007}
+:root.s{--p:#1d4270}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2c1a0f;color:var(--cream);font:17px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(img/tavolo.webp) center/cover}
+h1,h2,.big{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:27px;color:var(--p);margin:0 0 8px}p{margin:0 0 10px}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:6px;background:var(--paper);color:var(--ink);font-weight:600;padding:8px 14px;cursor:pointer;touch-action:manipulation;box-shadow:var(--sh)}
+button:active{transform:translateY(1px)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #ffcf5a;outline-offset:2px}
+input{min-height:46px;border:1px solid #8d7452;border-radius:5px;background:#fffaf0;color:var(--ink);padding:6px 10px;font-size:17px;width:100%}
+input:disabled{opacity:1;background:none;border-color:transparent;-webkit-text-fill-color:var(--ink)}
+.go{background:var(--p);color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 0}
+.sheet{background:var(--paper);color:var(--ink);border-radius:4px;box-shadow:var(--sh);padding:18px 16px;margin:0 0 18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header,main{max-width:720px;margin:auto;padding:0 14px}header{padding-top:14px}
+h1{font-size:33px;text-shadow:0 2px 3px #000a}
+#net{font-size:15px;margin:2px 0 10px}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1 1 auto;padding:6px 4px;opacity:.78}
+.seg button[aria-pressed=true]{background:var(--p);color:#fff;opacity:1}
+#views{margin-bottom:14px}#views button{font-size:16px}
+</style>
+<header><h1>Tombola e Sinco</h1><p id="net" role="status">Cerco la partita…</p>
+<div class="seg" id="games" role="group" aria-label="Gioco"><button data-g="t">Tombola</button><button data-g="s">Sinco</button></div>
+<div class="seg" id="views" role="group" aria-label="Schermata"><button data-v="tabellone">Tabellone</button><button data-v="cartelle">Cartelle</button><button data-v="quote">Quote</button><button data-v="regole">Regole</button></div></header>
+<style>
+#home{max-width:520px;margin:auto;padding:0 14px 30px}#home .bask{width:200px;margin:4px auto 10px}#home label{display:block;margin-bottom:12px}#home button{width:100%;margin-bottom:10px}#home input{margin-top:4px}#hc:not(:placeholder-shown){text-transform:uppercase;letter-spacing:.12em}
+#tv{display:flex;gap:10px;align-items:center;padding:8px 8px 8px 14px;margin-bottom:10px}#tv span{flex:1}#tv b{font:400 23px/1 "DM Serif Display",Georgia,serif;letter-spacing:.06em}
+#inv{position:fixed;inset:0;z-index:10;background:#160b05e0;display:grid;place-items:center;padding:16px;overflow:auto}#inv .sheet{max-width:420px;width:100%;margin:0;text-align:center}#inv button{width:100%;margin-top:8px}#qr svg{width:min(62vw,240px);height:auto;background:#fff;padding:10px;border-radius:4px}
+</style>
+<section id="home" hidden><div class="bask"></div>
+<div class="sheet"><label>Come ti chiami?<input id="hn" maxlength="20" autocomplete="name"></label>
+<div id="hj"><label>Codice del tavolo<input id="hc" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="6 lettere e numeri"></label><button class="go" id="he">Entra al tavolo</button></div><p id="hm" role="alert"></p></div>
+<div class="sheet" id="hx"><h2>Nessun tavolo ancora?</h2><button id="hk">Crea un tavolo</button><button id="hs" style="margin:0">Gioca solo su questo telefono</button></div>
+<div class="sheet inst"></div></section>
+<main>
+<div id="tv" class="sheet" hidden><span>Tavolo <b id="tc"></b></span><button class="go" id="ti">Invita</button></div>
+<div id="inv" hidden><div class="sheet"><h2>Invita al tavolo <span id="ic"></span></h2><p>Inquadra il codice con la fotocamera, oppure manda il link. Non serve registrarsi.</p><div id="qr"></div><button class="go" id="is">Manda il link</button><button id="ix">Chiudi</button></div></div>
+<style>
+.stage{display:grid;grid-template-columns:148px 1fr;gap:16px;align-items:center;min-height:200px;margin-bottom:12px}
+.tok{aspect-ratio:1;width:100%;background:url(img/gettone.webp) center/contain no-repeat;display:grid;place-items:center;font:400 72px/1 "DM Serif Display",Georgia,serif;color:#2b1409;filter:drop-shadow(0 6px 6px #000a)}
+.bask{aspect-ratio:.92;background:url(img/panariello.webp) center/contain no-repeat;filter:drop-shadow(0 8px 8px #000a)}
+.face{display:block;width:100%;aspect-ratio:2/3;background:#fffdf6 url(img/carte.webp) 0 0/1000% 400%;border-radius:4px}
+.kc{width:124px;margin:auto}.kc .face{border-radius:8px;border:5px solid #fffdf6;background-origin:content-box;box-shadow:var(--sh)}.kc .back{background:url(img/dorso.webp) center/cover}
+.say .big{font-size:29px;overflow-wrap:anywhere;text-shadow:0 2px 3px #000a}.say p{margin:6px 0 0}
+#draw{width:100%;min-height:62px;font-size:21px;font-weight:700}
+.tools{margin:10px 0 14px}.tools button{font-size:16px;padding:6px 2px}.tools [aria-pressed=true]{background:var(--p);color:#fff}
+#board{background:var(--paper);border-radius:4px;box-shadow:var(--sh);padding:9px;margin-bottom:18px}
+.bt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bt>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid var(--p)}
+.bt i{font:400 clamp(16px,4.6vw,25px)/1 "DM Serif Display",Georgia,serif;aspect-ratio:1;display:grid;place-items:center;color:#7a6248;box-shadow:0 0 0 .5px #9a1b1f66}
+.bt i.on{color:#2b1409;background:url(img/gettone.webp) center/94% no-repeat}.bt i.last{background-color:#e2b13c}
+.bs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}.bs i{display:block;padding:1px;border-radius:4px}.bs .face{opacity:.24;filter:grayscale(1)}.bs .on .face{opacity:1;filter:none;box-shadow:0 1px 3px #0008}.bs .last{background:#d8261c}
+.pz{display:grid;gap:0}.pz div{display:grid;grid-template-columns:84px 74px 1fr;gap:8px;padding:7px 0;border-top:1px solid #b9a27c;align-items:baseline}.pz div:first-child{border:0}.pz .big{font-size:20px}.pz b+b{color:var(--p)}
+</style>
+<section id="tabellone">
+<div class="stage"><div id="ball"></div><div class="say"><div class="big" id="name"></div><p id="sub"></p></div></div>
+<button class="go" id="draw">Estrai</button>
+<div class="row tools"><button id="undo">Annulla</button><button id="auto" aria-pressed="false">Auto</button><button id="voice" aria-pressed="true">Voce</button><button id="new">Nuova</button></div>
+<div class="sheet row" id="ask" hidden><p id="askt" style="flex-basis:100%;margin:0"></p><button id="yes" class="go">Nuova partita</button><button id="no">Continua</button></div>
+<p id="warn" class="sheet" style="padding:12px 14px" hidden></p>
+<div id="board"></div>
+<div class="sheet"><h2>Premi</h2><div class="pz" id="pz"></div></div>
+</section>
+<style>
+#strip{position:sticky;top:8px;z-index:2;display:flex;gap:12px;align-items:center;padding:8px 12px;margin-bottom:12px}
+#strip .tok{width:58px;flex:none;font-size:29px}#strip .face{width:42px;flex:none;box-shadow:0 1px 3px #0008}#strip b{display:block;font-size:19px;line-height:1.2}
+summary{font-size:25px;color:var(--p);min-height:44px;padding:8px 0;cursor:pointer}summary+*{margin-top:6px}
+.nums{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.s .nums{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nums button{min-height:42px;padding:2px;font:400 19px/1.1 "DM Serif Display",Georgia,serif;background:#fffaf0;border:1px solid #a88d66;box-shadow:none}
+.nums small{display:block;font:600 13px/1.2 "Source Sans 3",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nums button:disabled{opacity:1}.nums .tk:disabled{opacity:.45}
+.nums [aria-pressed=true]{background:var(--p);color:#fff;border-color:var(--p)}.nums .tk{background:none;opacity:.45}
+.c{background:var(--paper);color:var(--ink);border-radius:3px;box-shadow:var(--sh);padding:9px;margin-bottom:20px}
+.c>div{border:2px solid var(--k);padding:5px}.c header{padding:2px 4px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--k);max-width:none}.c header .big{font-size:21px}.c header b{text-align:right}
+.gt{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:1px solid var(--k);background:var(--k);gap:1px}
+.gt>*{min-height:0;height:52px;padding:0;border-radius:0;box-shadow:none;position:relative;background:#f3e9d1;color:#1f140c;font:400 clamp(20px,6vw,30px)/1 "DM Serif Display",Georgia,serif}
+.gt span{background:repeating-linear-gradient(45deg,#fff0 0 3px,#f3e9d1b0 3px 4.500px),var(--k);opacity:.62}
+.gt .m::after{content:"";position:absolute;inset:14% 2% 4% 8%;background:url(img/fagiolo.webp) center/contain no-repeat;filter:drop-shadow(1px 2px 1px #0007);transform:rotate(var(--r))}
+.gs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.gs button{padding:0;min-height:0;border:1px solid #a99;box-shadow:none;position:relative;background:#fffdf6}
+.gs .m::after{content:"";position:absolute;width:74%;aspect-ratio:1;left:13%;top:22%;background:url(img/fiche.webp) center/contain no-repeat;filter:drop-shadow(1px 3px 2px #0008);opacity:.93}
+.gs{position:relative}.gs svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}.gs svg *{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.lg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:9px;text-align:center;font-size:14px;line-height:1.2}.lg span{border-top:5px solid var(--l);padding-top:4px;color:#2a1b10}.lg b{display:block;font-size:15px}.lg .ok{background:var(--l);color:#fff}.lg .no{opacity:.45}
+.c p{margin:7px 3px 1px;font-size:15px}
+.sw{display:flex;gap:10px;align-items:center;min-height:44px}.sw input{width:24px;min-height:24px;flex:none;accent-color:var(--p)}
+</style>
+<section id="cartelle" hidden>
+<div id="strip" class="sheet" hidden></div>
+<div class="sheet"><details id="dt"><summary class="big" id="pt"></summary>
+<label id="mel"><span>Il tuo nome</span><input id="me" maxlength="20" autocomplete="off" style="margin-bottom:10px"></label>
+<div id="who" class="row" style="margin-bottom:12px"></div><p id="free" style="margin-bottom:8px"></p><div class="nums" id="pick"></div></details><p id="tell" style="margin:10px 0 0"></p>
+<label class="sw"><input type="checkbox" id="self"><span>Segna da sole le estrazioni</span></label>
+<button id="fv" class="go" style="width:100%">Attiva la voce su questo telefono</button></div>
+<div id="cards"></div>
+<button id="wipe" style="width:100%;margin-bottom:30px">Togli tutti i segni</button>
+</section>
+<style>
+.stp{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin:6px 0 14px}.stp input{font:400 32px/1 "DM Serif Display",Georgia,serif;text-align:center}.stp input:disabled{grid-column:1/-1;text-align:left;padding-left:0}.stp button{font-size:26px;padding:0}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid #b9a27c;padding-top:12px}.tot .big{font-size:32px}
+.pc{display:grid;grid-template-columns:1fr 74px 20px 84px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #b9a27c}.pc:first-child{border:0}.pc input{text-align:right;padding:4px 6px}.pc b:last-child{text-align:right;color:var(--p);font-size:19px}
+.pc small{display:block;font-weight:600;font-size:14px;color:var(--ink)}
+.pl{border-top:1px solid #b9a27c;padding:9px 0}.pl .h{display:flex;gap:8px;align-items:center}.pl .h span{flex:1;overflow-wrap:anywhere}.pl .h button{min-height:44px;background:#fffaf0;box-shadow:none;border:1px solid #a88d66;padding:4px 10px}.pl .nums{margin-top:9px}
+</style>
+<section id="quote" hidden>
+<div class="sheet"><h2 id="qt"></h2><label for="cost">Ogni cartella costa (€)</label>
+<div class="stp"><button id="cm" aria-label="Meno">−</button><input id="cost" inputmode="decimal" autocomplete="off"><button id="cp" aria-label="Più">+</button></div>
+<div class="tot"><div>Cartelle in gioco<div class="big" id="cnt"></div></div><div>Montepremi<div class="big" id="pot"></div></div></div><div id="jpw" hidden style="margin-top:8px"><span id="jpt"></span><button id="jpz" style="width:100%;margin-top:8px">Azzera l'accumulo</button></div><p id="fin" hidden style="margin:10px 0 0"></p></div>
+<div class="sheet"><h2>Come si dividono i premi</h2><div id="mnw"><label for="mn">Minimo che entra in ogni premio, a ogni partita (€)</label><div class="stp"><button id="mm" aria-label="Meno">−</button><input id="mn" inputmode="decimal" autocomplete="off"><button id="mp" aria-label="Più">+</button></div></div><div id="pcs"></div><p id="bal" hidden style="margin:10px 0 0;font-size:16px">Ogni premio riceve almeno il minimo. Quello che avanza va di più ai premi rimasti indietro.</p><p id="perr" role="alert" style="margin:8px 0 0"></p>
+<div class="row" id="pre" style="margin-top:10px"><button id="eq">Tutti uguali</button><button id="cr">Crescenti</button></div></div>
+<div class="sheet"><h2>Chi ha il mazzo</h2><div id="deal"></div></div>
+<div class="sheet"><h2>Giocatori</h2><p id="ph">Chi entra al tavolo compare da solo. Qui aggiungi chi gioca senza telefono e le sue cartelle.</p>
+<form id="add" class="row"><input id="pn" maxlength="20" autocomplete="off" placeholder="Nome" aria-label="Nome del giocatore" style="flex:2 1 0"><button class="go">Aggiungi</button></form>
+<div id="list" style="margin-top:10px"></div></div>
+</section>
+<section id="regole" hidden><div class="sheet inst"></div><div class="sheet" id="exw"><h2>Tavolo</h2><button id="ex" style="width:100%">Esci da questo tavolo</button></div><div class="sheet">
+<style>#regole li{margin-bottom:7px}#regole ul,#regole ol{padding-left:21px;margin:0 0 20px}</style>
+<h2>Come si comincia</h2><ol><li>Uno crea il tavolo e tocca Invita: gli altri entrano dal link o dal codice, senza registrarsi.</li><li>Ognuno sceglie le sue cartelle dal proprio telefono, prima che inizi la partita.</li><li>Chi ha il mazzo controlla la quota in Quote e tocca Estrai. Il numero appare grande su tutti i telefoni e l'app annuncia chi vince.</li></ol>
+<p>Il mazzo si passa da Quote, in "Chi ha il mazzo". Chi gioca senza telefono lo aggiunge chi ha il mazzo, sempre in Quote.</p>
+<h2>Tombola</h2><ul><li>Le cartelle sono 48, in 8 serie da 6. Le 6 cartelle di una serie contengono insieme tutti i 90 numeri, una volta sola.</li><li>Ogni cartella ha 15 numeri, 5 per riga.</li><li>Ambo, terno, quaterna e cinquina: 2, 3, 4 o 5 numeri sulla stessa riga.</li><li>Tombola: tutti i 15 numeri.</li></ul>
+<h2>Sinco</h2><ul><li>Le cartelle sono 10, una per ogni poker: la 1 ha gli assi, la 10 i re.</li><li>Centro: la carta in mezzo.</li><li>Rombo: le 4 carte attorno al centro.</li><li>Sinco: 5 carte in fila su uno dei quattro lati o su una delle due diagonali. Ripaga una cartella e chiude la partita.</li><li>Poker: le prime 4 carte in alto a sinistra.</li><li>Angolo: le 4 carte agli angoli.</li><li>I premi non vinti quando esce Sinco si accumulano: nella partita dopo, ognuno si aggiunge allo stesso premio.</li></ul>
+<p>Ogni premio si vince una volta sola. Se due cartelle ci arrivano insieme, lo dividono.</p>
+<p>Sulle cartelle ogni premio ha il suo colore: cerchio rosso per il centro, linee verdi per il rombo, riquadro blu per il poker, angoli gialli per l'angolo. Le sei linee viola sono i sinco possibili: quella a cui sei più vicino diventa più spessa quando hai almeno 3 carte.</p>
+<p>A ogni partita ogni premio riceve un minimo fisso. Il resto va di più ai premi rimasti indietro.</p>
+<h2>Dati</h2><p>Nome e cartelle viaggiano cifrati con il codice del tavolo su due servizi di messaggi gratuiti (EMQX e HiveMQ). Chi ha il codice può entrare e vederli.</p>
+<h2>Carte e immagini</h2><p style="margin:0">Le carte napoletane sono di un mazzo stampato a Napoli nel 1902, conservato alla Bibliothèque nationale de France e digitalizzato in CC0 da SONDLecT. Tavolo, panariello, gettoni, fagioli e fiche sono di Muse. La voce è sintetica (Kokoro).</p></div></section>
+</main>
+<style>
+#show{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;background:#160b05d9;text-align:center;width:100%;border-radius:0;color:var(--cream);box-shadow:none}
+#show:active{transform:none}#show .tok{width:min(78vw,56vh);font-size:min(40vw,29vh)}#show .kc{width:min(56vw,36vh)}#show .t{font-size:clamp(30px,9vw,50px)}
+#show .w{background:var(--paper);color:var(--p);padding:12px 20px;border-radius:4px;box-shadow:var(--sh);font-size:clamp(26px,7.5vw,42px)}#show .w small{display:block;font:600 19px/1.35 "Source Sans 3",sans-serif;color:var(--ink)}
+.in>:first-child{animation:in .4s cubic-bezier(.2,1.3,.5,1)}@keyframes in{from{transform:translateY(-60vh) rotate(-160deg)}}
+</style>
+<button id="show" hidden aria-live="assertive"></button>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="rete.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='ts-stato-'+(window.Tavolo?.code||'solo'),TICKETS=[[0,0,0,32,42,53,0,70,86,7,12,0,0,44,0,66,0,87,0,15,23,0,0,57,0,75,89],[0,14,22,37,0,50,0,76,0,0,19,0,39,0,58,0,77,90,5,0,26,0,41,59,60,0,0],[2,0,20,0,47,0,0,78,81,4,0,24,0,0,54,0,79,88,0,10,27,31,48,0,61,0,0],[1,0,21,0,40,56,0,0,80,0,13,0,34,43,0,62,72,0,6,18,0,0,46,0,68,0,84],[3,0,28,0,0,52,64,73,0,0,11,0,33,0,55,67,74,0,8,17,0,35,49,0,0,0,83],[9,16,25,30,0,0,63,0,0,0,0,0,36,45,51,65,0,82,0,0,29,38,0,0,69,71,85],[0,11,21,30,40,0,0,0,84,9,0,0,0,42,51,64,70,0,0,13,0,34,0,59,65,78,0],[4,0,22,0,45,0,60,73,0,5,18,0,0,0,57,0,79,83,8,0,29,39,49,0,69,0,0],[0,0,24,33,46,0,0,72,88,3,10,25,0,48,0,61,0,0,0,0,27,37,0,54,62,75,0],[0,12,26,0,47,53,0,0,86,2,0,28,0,0,55,63,71,0,7,16,0,35,0,0,68,0,90],[0,0,23,31,0,52,0,74,81,6,15,0,36,0,0,0,77,87,0,17,0,38,41,0,67,0,89],[0,14,0,32,43,50,0,0,80,0,19,0,0,0,56,66,76,82,1,0,20,0,44,58,0,0,85],[1,0,21,0,0,52,61,79,0,5,0,22,37,0,0,65,0,88,7,10,0,0,43,53,0,0,89],[0,15,24,30,45,0,0,71,0,3,0,0,39,0,50,67,75,0,0,0,29,0,0,59,69,78,87],[2,12,0,0,41,0,68,0,80,0,16,0,31,49,55,0,0,81,6,0,23,38,0,0,0,77,90],[0,11,25,34,0,58,64,0,0,0,13,0,36,42,0,66,70,0,9,18,0,0,48,0,0,74,82],[8,0,0,32,40,0,60,73,0,0,14,20,0,46,0,62,0,86,0,0,28,35,47,51,0,76,0],[0,17,26,33,0,54,0,0,83,4,0,27,0,0,56,0,72,84,0,19,0,0,44,57,63,0,85],[3,0,0,32,0,53,0,73,80,0,11,23,34,0,0,63,77,0,7,18,0,0,40,57,0,0,81],[0,0,20,31,0,56,62,76,0,0,14,24,39,0,0,68,78,0,4,0,25,0,44,0,69,0,86],[8,0,22,0,43,0,60,0,84,0,0,29,0,45,52,66,0,87,0,12,0,35,49,54,0,70,0],[0,10,0,33,0,51,0,71,85,9,15,26,38,0,0,0,74,0,0,19,0,0,47,0,65,75,89],[1,13,0,0,41,50,0,0,83,0,16,0,0,42,0,67,79,88,2,0,28,36,48,58,0,0,0],[5,0,0,0,0,55,61,72,82,6,0,21,30,46,0,64,0,0,0,17,27,37,0,59,0,0,90],[2,0,20,30,0,57,61,0,0,0,0,21,0,41,58,0,70,83,9,10,26,0,0,0,64,76,0],[0,0,28,0,43,50,0,72,85,5,13,0,31,46,0,0,0,87,0,19,0,33,0,56,68,77,0],[0,0,25,39,0,54,0,74,86,1,16,0,0,42,0,60,79,0,7,0,27,0,0,59,66,0,89],[0,0,0,34,45,0,62,73,81,4,0,22,36,47,0,0,75,0,0,11,29,0,48,53,63,0,0],[0,12,23,32,0,51,67,0,0,3,15,0,0,40,55,0,0,80,0,18,0,38,49,0,0,71,88],[6,0,24,35,0,52,0,0,82,0,14,0,0,44,0,65,78,84,8,17,0,37,0,0,69,0,90],[5,0,24,30,0,56,0,0,82,6,14,0,0,40,0,63,72,0,0,16,26,0,47,0,64,74,0],[0,13,23,0,43,0,0,75,87,2,0,29,0,45,53,66,0,0,4,0,0,39,48,57,0,78,0],[0,0,20,32,0,51,65,0,83,0,0,0,33,41,59,0,73,85,1,12,21,37,0,0,0,0,88],[7,0,0,0,0,52,67,71,86,0,11,25,35,44,0,0,0,89,8,18,0,0,0,55,69,0,90],[0,0,27,34,0,58,60,70,0,3,10,0,36,42,0,0,0,81,0,15,0,38,49,0,62,76,0],[0,0,22,31,0,0,61,77,80,9,17,28,0,0,50,68,0,0,0,19,0,0,46,54,0,79,84],[0,13,25,31,47,0,0,0,84,0,0,29,33,0,0,60,71,90,3,14,0,0,48,55,64,0,0],[5,0,0,0,43,54,0,76,85,7,15,0,35,0,58,61,0,0,0,19,23,36,0,0,62,0,86],[0,18,21,37,0,0,65,0,82,1,0,24,0,49,51,0,74,0,0,0,0,38,0,52,66,78,87],[4,12,22,0,0,0,0,72,80,8,0,0,30,42,53,0,0,83,9,0,0,34,0,59,69,0,89],[0,0,0,39,41,50,67,70,0,2,0,20,0,44,57,0,75,0,0,16,28,0,46,0,0,77,88],[6,10,0,0,0,56,63,73,0,0,11,26,0,40,0,68,0,81,0,17,27,32,45,0,0,79,0],[2,16,24,0,0,51,0,0,88,0,0,27,31,47,56,0,73,0,9,19,0,0,0,59,68,0,90],[1,10,20,0,41,0,60,0,0,0,12,0,33,0,55,0,72,80,0,13,29,0,0,57,0,75,82],[0,14,0,30,0,50,62,0,84,0,0,21,32,48,0,63,0,87,8,0,22,38,0,0,65,76,0],[5,0,0,36,40,0,0,71,86,6,11,28,39,0,0,66,0,0,7,0,0,0,0,54,67,77,89],[0,0,23,34,43,52,0,0,83,3,17,26,0,45,0,0,78,0,0,0,0,35,46,58,61,0,85],[4,15,25,0,42,0,0,70,0,0,18,0,0,44,0,64,74,81,0,0,0,37,49,53,69,79,0]];
+const SM=`L'Italia|l'Italia
+'A piccerella|la bambina
+'A gatta|la gatta
+'O puorco|il maiale
+'A mano|la mano
+Chella ca guarda 'nterra|quella che guarda a terra
+'O vasetto|il vasetto
+'A Maronna|la Madonna
+'A figliata|la figliata
+'E fasule|i fagioli
+'E suricille|i topolini
+'O surdato|il soldato
+Sant'Antonio|sant'Antonio
+'O mbriaco|l'ubriaco
+'O guaglione|il ragazzo
+'O culo|il sedere
+'A disgrazia|la disgrazia
+'O sanghe|il sangue
+'A resata|la risata
+'A festa|la festa
+'A femmena annura|la donna nuda
+'O pazzo|il pazzo
+'O scemo|lo scemo
+'E gguardie|le guardie
+Natale|Natale
+Nanninella|la piccola Anna
+'O cantero|il vaso da notte
+'E zizze|il seno
+'O pate d''e criature|il padre dei bambini
+'E palle d''o tenente|le palle del tenente
+'O padrone 'e casa|il padrone di casa
+'O capitone|il capitone
+Ll'anne 'e Cristo|gli anni di Cristo
+'A capa|la testa
+L'aucelluzzo|l'uccellino
+'E castagnelle|le nacchere
+'O monaco|il frate
+'E mmazzate|le botte
+'A funa 'nganna|la corda al collo
+'A paposcia|l'ernia
+'O curtiello|il coltello
+'O ccafè|il caffè
+'Onna Pereta for' 'o barcone|donna Pereta al balcone
+'E ccancelle|la prigione
+'O vino bbuono|il vino buono
+'E denare|i soldi
+'O muorto|il morto
+'O muorto che parla|il morto che parla
+'O piezzo 'e carne|il pezzo di carne
+'O ppane|il pane
+'O ciardino|il giardino
+'A mamma|la mamma
+'O viecchio|il vecchio
+'O cappiello|il cappello
+'A museca|la musica
+'A caruta|la caduta
+'O scartellato|il gobbo
+'O paccotto|il pacco
+'E pile|i peli
+'O lamento|il lamento
+'O cacciatore|il cacciatore
+'O muorto acciso|il morto ammazzato
+'A sposa|la sposa
+'A sciammeria|la marsina
+'O chianto|il pianto
+'E ddoie zetelle|le due zitelle
+'O totaro int''a chitarra|il totano nella chitarra
+'A zuppa cotta|la zuppa cotta
+Sott'e 'ncoppa|sottosopra
+'O palazzo|il palazzo
+L'ommo 'e merda|l'uomo di merda
+'A meraviglia|la meraviglia
+'O spitale|l'ospedale
+'A rotta|la grotta
+Pullecenella|Pulcinella
+'A funtana|la fontana
+'E riavulille|i diavoletti
+'A bella figliola|la bella ragazza
+'O mariuolo|il ladro
+'A vocca|la bocca
+'E sciure|i fiori
+'A tavula 'mbandita|la tavola imbandita
+'O maletiempo|il maltempo
+'A cchiesa|la chiesa
+Ll'aneme 'o priatorio|le anime del purgatorio
+'A puteca|la bottega
+'E perucchie|i pidocchi
+'E casecavalle|i caciocavalli
+'A vecchia|la vecchia
+'A paura|la paura`.split('\n').map(l=>l.split('|'));
+const VAL=['Asso','Due','Tre','Quattro','Cinque','Sei','Sette','Fante','Cavallo','Re'],PN=['Assi','Due','Tre','Quattro','Cinque','Sei','Sette','Fanti','Cavalli','Re'],SN=['denari','coppe','spade','bastoni'];
+const suit=k=>k/10|0,val=k=>k%10,cname=k=>VAL[val(k)]+' di '+SN[suit(k)],seq=(n,o=0)=>Array.from({length:n},(_,i)=>i+o);
+const face=k=>`<span class="face" style="background-position:${val(k)/9*100}% ${suit(k)/3*100}%"></span>`,esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const P={t:['Ambo','Terno','Quaterna','Cinquina','Tombola'],s:['Centro','Rombo','Sinco','Poker','Angolo']},UP={t:[10,15,20,25,30],s:[15,20,0,30,35]},EQ={t:[20,20,20,20,20],s:[25,25,0,25,25]},MAX={t:48,s:10},TOT={t:90,s:40};
+const INK=['#9a1b1f','#1f5a3a','#1d4270','#9a5312','#5b2a63','#14595f','#7a2340','#54511a'];
+let S={v:4,game:'t',view:'tabellone',d:{t:[],s:[]},cards:{t:[],s:[]},marks:{},win:{t:{},s:{}},cost:{t:'0,50',s:'0,50'},pct:{t:[...UP.t],s:[...UP.s]},jp:[0,0,0,0,0],min:30,end:null,voice:true,fv:false,self:false,reg:[],rd:{t:0,s:0},me:'',who:'',lead:null,dealer:null,local:false,at:0,seen:''};
+let timer=null,busy=0,db=null,uid=null,role='solo',net='wait',ready=false,joined=[],open=-1,canLead=false,own=false,last=null;
+const TAB=Math.random().toString(36).slice(2),fol=()=>role==='player',memo={};
+const rnd=n=>{const a=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+function gen(seed){let a=seed*2654435761>>>0;const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};r();r();return r}
+const shuf=(x,r)=>{for(let i=x.length-1;i>0;i--){const j=r()*(i+1)|0;[x[i],x[j]]=[x[j],x[i]]}return x};
+const quad=c=>seq(10).filter(v=>c.filter(k=>val(k)===v).length===4);
+// Tombola: 48 cartelle fisse. Sinco: la cartella n ha il poker di valore n e un centro diverso da tutte le altre.
+function card(g,n){if(g==='t')return TICKETS[n-1];if(memo[n])return memo[n];const r=gen(n+50000),v=n-1,mid=(v+3)%10;let c;
+ do{const rest=shuf(seq(40).filter(k=>val(k)!==v&&k!==mid),r).slice(0,20);c=[...shuf(SN.map((_,i)=>i*10+v),r),...rest];c.splice(12,0,mid)}while(quad(c).length!==1);return memo[n]=c}
+// I sei sinco validi: quattro lati e due diagonali.
+const SL=[[0,1,2,3,4],[20,21,22,23,24],[0,5,10,15,20],[4,9,14,19,24],[0,6,12,18,24],[4,8,12,16,20]];
+function combos(g,c,has){if(g==='t'){const rows=seq(3).map(y=>c.slice(y*9,y*9+9).filter(n=>n&&has(n)).length),m=Math.max(...rows);return[m>1,m>2,m>3,m>4,rows[0]+rows[1]+rows[2]===15]}
+ const all=a=>a.every(i=>has(c[i]));
+ return[has(c[12]),all([7,11,13,17]),SL.some(all),all([0,1,2,3]),all([0,4,20,24])]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// Giocatori
+const nums=(a,g)=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>0&&n<=MAX[g]))];
+// Un nome, un giocatore: chi conduce viene prima, poi chi si è iscritto dal suo telefono, poi chi è stato aggiunto a mano.
+const nk=x=>String(x||'').trim().toLowerCase(),uno=x=>x.t.length+x.s.length>0;
+function roster(){const L=[],add=p=>{if(nk(p.name)&&!L.some(q=>nk(q.name)===nk(p.name)))L.push(p)},J=S.local?[]:joined;
+ if(!fol())add({name:S.me.trim(),t:S.cards.t,s:S.cards.s,own:1});else if(S.lead)add({...S.lead,own:1});
+ const skip=p=>fol()?S.dealer&&p.id===S.dealer.id:p.id===uid,reg=n=>S.reg.some(p=>nk(p.name)===nk(n));
+ for(const p of J)if(!skip(p)&&(uno(p)||!reg(p.name)))add(p);S.reg.forEach((p,i)=>add({...p,i}));return L}
+const holders=g=>{const m={};for(const p of roster())for(const n of p[g])m[n]??=p.name;return m};
+function grid(el,g,sel,free,tap,names){const m=holders(g),me=names&&!guest()?nk(S.me):'';el.textContent='';for(const n of seq(MAX[g],1)){const b=document.createElement('button'),on=sel.includes(n),tk=m[n]&&!on&&!(me&&nk(m[n])===me);b.type='button';b.textContent=n;b.setAttribute('aria-pressed',on);if(names&&g==='s'){const t=document.createElement('small');t.textContent=tk?m[n]:PN[n-1];b.append(t)}if(tk){b.className='tk';b.title=m[n];b.setAttribute('aria-label',`${n}, di ${m[n]}`);b.disabled=!free}b.onclick=()=>tap(n);el.append(b)}}
+function toggle(a,n){const i=a.indexOf(n);i<0?a.push(n):a.splice(i,1);a.sort((x,y)=>x-y)}
+function people(){const g=S.game,o=$('list');o.textContent='';roster().forEach(p=>{const d=document.createElement('div'),h=document.createElement('div'),t=document.createElement('span'),b=document.createElement('b');d.className='pl';h.className='h';b.textContent=p.name;t.append(b,p[g].length?`: ${p[g].join(', ')}`:': nessuna cartella');h.append(t);
+  if(!fol()&&p.i!=null){const a=document.createElement('button');a.type='button';a.textContent=open===p.i?'Fatto':'Cartelle';a.onclick=()=>{open=open===p.i?-1:p.i;people()};h.append(a)}
+  if(!fol()&&!p.own&&(p.id||open===p.i)){const x=document.createElement('button');x.type='button';x.textContent='Togli';x.onclick=()=>{if(p.id)db.doc('players/'+p.id).delete().catch(()=>{});else{S.reg.splice(p.i,1);open=-1;changed()}people();money()};h.append(x)}
+  d.append(h);if(!fol()&&p.i!=null&&open===p.i){const e=document.createElement('div');e.className='nums';grid(e,g,p[g],false,n=>{toggle(S.reg[p.i][g],n);people();money();changed()});d.append(e)}o.append(d)});
+ if(!o.children.length)o.textContent=fol()?'Chi conduce non ha ancora aggiunto nessuno.':'';warn()}
+function warn(){const n=Object.keys(holders(S.game)).length,w=$('warn');w.hidden=fol()||n>0;w.textContent=n?'':'Nessuno ha ancora scelto una cartella: senza, non posso dire chi vince.'}
+// Quote
+const eur=c=>(c/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'}),cents=g=>Math.max(0,Math.round((parseFloat(String(S.cost[g]).replace(',','.'))||0)*100));
+// Sinco: il premio Sinco vale una cartella e chiude la partita; gli altri quattro si dividono il resto e, se non escono, si accumulano.
+function split(g){const n=Object.keys(holders(g)).length,q=S.pct[g],sum=q.reduce((a,b)=>a+b,0),jp=g==='s'?S.jp:[0,0,0,0,0];let pot=cents(g)*n,base;
+ if(g==='s'&&S.end)base=S.end;else{const one=g==='s'&&n?cents(g):0,rest=pot-one;// Le percentuali sono la meta: i soldi nuovi vanno dove l'accumulo è più indietro, un premio già sopra la sua quota non ne riceve.
+  // Prima però ogni premio del sinco riceve il minimo fisso (o quanto permette il montepremi).
+  const mn=g==='s'?Math.min(S.min,Math.floor(rest/40)*10):0,ex=g==='s'?rest-4*mn:rest,all=rest+jp.reduce((x,y)=>x+y,0),need=g==='s'?q.map((x,i)=>i===2?0:Math.max(0,all*x/100-jp[i]-mn)):q,tot=need.reduce((x,y)=>x+y,0);base=need.map((x,i)=>(g==='s'&&i!==2?mn:0)+(tot?Math.floor(ex*x/tot/10+1e-9)*10:0));if(sum===100&&tot)base[need.lastIndexOf(Math.max(...need))]+=rest-base.reduce((x,y)=>x+y,0);else if(sum!==100)base=q.map(x=>Math.floor(rest*x/1000)*10);if(g==='s')base[2]=one}
+ if(g==='s'&&S.end)pot=S.end.reduce((x,y)=>x+y,0);const old=jp.reduce((x,y)=>x+y,0);return{pot:pot+old,old,base,a:base.map((x,i)=>x+jp[i]),sum,n,jp}}
+const over=g=>g==='s'&&!!S.win.s[2],carry=()=>{const{a}=split('s');return a.map((x,i)=>S.win.s[i]?0:x)};
+const left=()=>{const c=carry();return P.s.map((p,i)=>c[i]?`${p} ${eur(c[i])}`:'').filter(Boolean).join(', ')};
+const who=w=>w.map(x=>x.name?`${x.name} (cartella ${x.n})`:`cartella ${x.n}`).join(' e ');
+function money(){const g=S.game,{pot,a,base,sum,n,jp,old}=split(g);$('cnt').textContent=n;$('pot').textContent=eur(pot);$('jpw').hidden=!old;$('jpt').textContent=`Di cui ${eur(old)} accumulati dalle partite prima.`;$('jpz').hidden=fol();$('fin').hidden=!over(g);$('fin').textContent=over(g)?'Partita finita: quota e percentuali nuove valgono dalla prossima.':'';a.forEach((x,i)=>{const e=$('e'+i);if(!e)return;e.textContent=eur(x);if(old&&i!==2){const t=document.createElement('small');t.textContent=base[i]?`+${eur(base[i])}`:'fermo';e.append(t)}});$('bal').hidden=!old;const low=g==='s'&&n&&!S.end&&(cents(g)*(n-1))<S.min*4;$('perr').textContent=sum===100?(low?'Con queste cartelle il montepremi non basta per il minimo: ogni premio riceve una parte uguale di quello che c\'è.':''):`La somma fa ${sum}%: deve fare 100%.`;
+ $('pz').innerHTML=P[g].map((p,i)=>{const w=S.win[g][i];return`<div><b class="big">${p}</b><b>${eur(a[i])}</b><span>${w?esc(who(w))+(w.length>1?`, ${eur(Math.floor(a[i]/w.length))} a testa`:''):over(g)?'Si accumula':'Ancora da vincere'}${jp[i]?`<br><small>${eur(jp[i])} accumulati</small>`:''}</span></div>`}).join('');warn()}
+const cst=c=>(c/100).toFixed(2).replace('.',',');
+function quote(){const g=S.game,f=fol();$('qt').textContent=`Quota ${g==='t'?'della tombola':'del sinco'}`;$('cost').value=S.cost[g];$('mnw').hidden=g!=='s';$('mn').value=cst(S.min);$('mn').disabled=f;$('mm').hidden=$('mp').hidden=f;$('pcs').innerHTML=P[g].map((p,i)=>`<div class="pc"><label for="q${i}" class="big" style="font-size:20px">${p}</label>${g==='s'&&i===2?'<span style="grid-column:2/4">1 cartella</span>':`<input id="q${i}" data-i="${i}" inputmode="numeric" maxlength="3" value="${S.pct[g][i]}" ${f?'disabled':''}><span>%</span>`}<b id="e${i}"></b></div>`).join('');
+ $('cost').disabled=f;for(const i of['cm','cp','pre','add','ph'])$(i).hidden=f;money();people()}
+// Tabellone
+const show=(g,k)=>g==='t'?`<div class="tok">${k}</div>`:`<div class="kc">${face(k)}</div>`;
+function stage(){const g=S.game,D=S.d[g],k=D.at(-1),f=fol(),e=k==null;
+ $('ball').innerHTML=e?(g==='t'?'<div class="bask"></div>':'<div class="kc"><span class="face back"></span></div>'):show(g,k);
+ $('name').textContent=e?'Pronti?':g==='t'?SM[k-1][0]:cname(k);$('sub').textContent=e?(f?'Aspettiamo la prima estrazione.':g==='t'?'Il panariello è pieno.':'Il mazzo è mescolato.'):g==='t'?SM[k-1][1]:'';
+ if(!e){const pr=D.slice(-4,-1).reverse().map(x=>g==='t'?x:cname(x));$('sub').append(...(g==='t'?[document.createElement('br')]:[]),`${D.length} su ${TOT[g]}`+(pr.length?`. Prima: ${g==='t'?pr.join(', '):pr[0]}`:''))}
+ for(const i of['draw','undo','auto','new'])$(i).hidden=f;const ov=over(g);$('draw').disabled=!ov&&D.length===TOT[g];$('draw').textContent=ov?'Nuova partita':D.length===TOT[g]?'Finito':'Estrai';$('auto').disabled=ov;if(ov){const l=left();$('sub').append(document.createElement('br'),'Partita finita.'+(l?` Si accumula: ${l}.`:''))}$('undo').disabled=$('new').disabled=!D.length;
+ $('auto').setAttribute('aria-pressed',!!timer);$('auto').textContent=timer?'Ferma':'Auto';$('voice').setAttribute('aria-pressed',f?S.fv:S.voice);
+ const on=new Set(D),cl=n=>`${on.has(n)?'on':''}${n===k?' last':''}`;$('board').className=g==='t'?'bt':'bs';
+ $('board').innerHTML=g==='t'?seq(6).map(b=>{const o=(b>>1)*30+(b%2)*5;return`<div>${seq(15).map(i=>{const n=o+(i/5|0)*10+i%5+1;return`<i class="${cl(n)}">${n}</i>`}).join('')}</div>`}).join(''):seq(40).map(n=>`<i class="${cl(n)}" role="img" aria-label="${cname(n)}${on.has(n)?', uscita':''}">${face(n)}</i>`).join('');
+ const s=$('strip');s.hidden=e;if(!e)s.innerHTML=(g==='t'?show(g,k):face(k))+`<span><b>${g==='t'?SM[k-1][0]:cname(k)}</b>${D.length} su ${TOT[g]}</span>`}
+let ov=0;function big(g,k,W){const o=$('show'),mine=W.filter(x=>x.w.some(y=>S.cards[g].includes(y.n)));clearTimeout(ov);o.className='in';o.innerHTML=show(g,k)+`<div class="big t">${esc(g==='t'?SM[k-1][0]:cname(k))}</div>`+W.map(x=>`<div class="big w">${mine.includes(x)?'Hai vinto: ':''}${P[g][x.i]}!<small>${esc(who(x.w))}<br>${eur(Math.floor(split(g).a[x.i]/x.w.length))}${x.w.length>1?' a testa':''}</small></div>`).join('');if(W.length&&over(g)){const d=document.createElement('div'),l=left();d.textContent='Partita finita.'+(l?` Per la prossima si accumula: ${l}.`:'');d.style.maxWidth='24em';o.append(d)}o.hidden=false;ov=setTimeout(()=>o.hidden=true,W.length?over(g)?14000:7000:2600)}
+$('show').onclick=()=>{clearTimeout(ov);$('show').hidden=true};
+// Cartelle
+const LC=['#c8261c','#16803f','#8a2f9e','#1f58a8','#c98500'];
+function lines(c,has){const cnt=a=>a.filter(i=>has(c[i])).length,best=SL.reduce((a,b)=>cnt(b)>cnt(a)?b:a),nb=cnt(best),xy=i=>`${i%5+.5} ${(i/5|0)+.5}`;
+ const D=[[3,'M2.94 2.5A.44 .46 0 1 1 2.06 2.5A.44 .46 0 1 1 2.94 2.5Z'],[3,'M2.5 1.5L3.5 2.5L2.5 3.5L1.5 2.5Z'],[nb>4?7:5,nb>2?`M${xy(best[0])}L${xy(best[4])}`:''],[3,'M.09 .07H3.91V.93H.09Z'],[5,'M0 .5V0H.5M4.5 0H5V.5M5 4.5V5H4.5M.5 5H0V4.5']];
+ const svg='<svg viewBox="0 0 5 5" preserveAspectRatio="none" aria-hidden="true">'+`<path d="${SL.map(l=>`M${xy(l[0])}L${xy(l[4])}`).join('')}" style="stroke:#fffb;stroke-width:4.5"/><path d="${SL.map(l=>`M${xy(l[0])}L${xy(l[4])}`).join('')}" style="stroke:${LC[2]};stroke-width:2"/>`+D.map(([w,d],i)=>d?`<path d="${d}" style="stroke:#fffc;stroke-width:${w+3}"/><path d="${d}" style="stroke:${LC[i]};stroke-width:${w}"/>`:'').join('')+'</svg>';
+ const N=[[cnt([12]),1],[cnt([7,11,13,17]),4],[nb,5],[cnt([0,1,2,3]),4],[cnt([0,4,20,24]),4]];
+ return{svg,lg:`<div class="lg">${P.s.map((p,i)=>{const[x,y]=N[i],won=S.win.s[i],mine=x===y;return`<span style="--l:${LC[i]}" class="${mine?'ok':won?'no':''}">${p}<b>${mine?'Fatto':won?'Preso':`${x} su ${y}`}</b></span>`}).join('')}</div>`}}
+function ticket(g,n,has,live){const X=g==='s'?lines(card(g,n),has):{svg:'',lg:''};const c=card(g,n),w=combos(g,c,has),done=P[g].filter((_,i)=>w[i]),lab=g==='t'?done.slice(-1):done,b=x=>`<button ${live?`data-n="${n}" data-k="${x}"`:'tabindex="-1"'} class="${has(x)?'m':''}" style="--r:${(x*37+n*11)%70-35}deg" aria-pressed="${has(x)}" aria-label="${g==='t'?x:cname(x)}">${g==='t'?x:face(x)}</button>`;
+ return`<article class="c" style="--k:${g==='t'?INK[(n-1)/6|0]:'var(--p)'}"><div><header><span class="big">${g==='t'?'Tombola':'Sinco'} n. ${n}</span><b>${lab.join(', ')}</b></header><div class="g${g}">${c.map(x=>g==='t'&&!x?'<span></span>':b(x)).join('')}${X.svg}</div>${X.lg}</div></article>`}
+// Chi entra dal link non può scrivere: tocca il suo nome e riceve le cartelle che gli assegna chi conduce.
+const guest=()=>fol()&&!uid,lock=()=>fol()&&S.d[S.game].length>0&&!over(S.game);
+function sync(){const had=S.cards[S.game].length,R=roster(),p=R.find(x=>x.name===S.who);S.cards={t:p?[...p.t]:[],s:p?[...p.s]:[]};if(!had&&S.cards[S.game].length)$('dt').open=false;
+ const w=$('who');w.textContent='';for(const x of R){const b=document.createElement('button');b.type='button';b.textContent=x.name;b.style.flex='1 1 30%';b.style.overflowWrap='anywhere';if(x.name===S.who)b.className='go';b.setAttribute('aria-pressed',x.name===S.who);b.onclick=()=>{S.who=x.name;cards();$('dt').open=!S.cards[S.game].length;save()};w.append(b)}return!!p}
+let shown=null,note='',mineSeen=false;
+// Se due scelgono la stessa cartella resta a chi l'ha presa prima; se chi ha il mazzo mi toglie, lascio le cartelle.
+function settle(){if(!fol()||!uid||S.local)return;const me=joined.find(p=>p.id===uid),i=joined.indexOf(me);if(!me&&mineSeen&&(S.cards.t.length||S.cards.s.length)){mineSeen=false;S.cards={t:[],s:[]};note='Chi ha il mazzo ti ha tolto dalla partita. Scegli di nuovo una cartella per rientrare.';save();return}
+ if(!me)return;mineSeen=true;let ch=false;for(const g of['t','s'])for(const n of[...S.cards[g]]){const o=(S.lead&&S.lead[g].includes(n)&&S.lead)||joined.slice(0,i).find(p=>p[g].includes(n))||S.reg.find(p=>p[g].includes(n)&&nk(p.name)!==nk(S.me));if(o&&nk(o.name)!==nk(S.me)&&me[g].includes(n)){S.cards[g]=S.cards[g].filter(x=>x!==n);note=`La cartella ${n} l'aveva già presa ${o.name}: scegline un'altra.`;ch=true}}if(ch){save();join()}}
+function cards(){const free=guest(),known=free&&sync(),g=S.game,on=new Set(S.d[g]),C=S.cards[g];$('who').hidden=!free;$('free').hidden=!free;$('free').textContent=`Cartelle libere: ${MAX[g]-Object.keys(holders(g)).length} su ${MAX[g]}. Quelle sbiadite sono già prese.`;$('pt').textContent=C.length?`${C.length>1?'Le tue cartelle':'La tua cartella'}: ${C.join(', ')}`:`Scegli tra le ${MAX[g]} cartelle`;if($('dt').dataset.g!==g){$('dt').dataset.g=g;$('dt').open=!C.length}if(!C.length)$('dt').open=true;$('self').checked=S.self;$('wipe').hidden=S.self||!C.length;$('fv').hidden=!fol();$('fv').textContent=S.fv?'Spegni la voce su questo telefono':'Attiva la voce su questo telefono';
+ $('mel').hidden=role==='solo'||free;grid($('pick'),g,C,false,n=>{if(free||lock())return;S.since=Date.now();note='';toggle(C,n);delete S.marks[g+n];cards();save();mine()},true);if(free||lock())for(const b of $('pick').children)b.disabled=true;
+ if(free&&!known)$('pt').textContent='Chi sei?';
+ $('tell').textContent=free?(!roster().length?'Chi conduce non ha ancora aggiunto i giocatori.':!known?'Tocca il tuo nome: le tue cartelle arrivano da sole.':C.length?`Sei in gioco come ${S.who}.`:"Scegli una cartella libera e di' il numero a chi conduce: comparirà qui da sola."):note?note:lock()?(C.length?`Sei in gioco${S.me.trim()?` come ${S.me.trim()}`:''}. Cambi cartelle dalla prossima partita.`:'La partita è già iniziata: scegli la cartella appena finisce, o chiedi a chi ha il mazzo.'):!C.length?'Tocca il numero della tua cartella.':role!=='solo'&&!S.me.trim()?'Scrivi il tuo nome per entrare in gioco.':'';
+ const H=C.map(n=>{const k=new Set(S.marks[g+n]||[]);return ticket(g,n,x=>S.self?on.has(x):k.has(x),true)}).join('');if(H!==shown){shown=H;$('cards').innerHTML=H}}
+// Voce: file audio registrati, un solo lettore sbloccato al primo tocco.
+const CLIP={"ps0":[0,10653],"ps1":[10653,9813],"ps2":[20466,10317],"ps3":[30783,10317],"ps4":[41100,9981],"pt0":[51081,6453],"pt1":[57534,6453],"pt2":[63987,7797],"pt3":[71784,8301],"pt4":[80085,7293],"s0":[87378,10653],"s1":[98031,9645],"s10":[107676,9645],"s11":[117321,8973],"s12":[126294,8973],"s13":[135267,9981],"s14":[145248,9981],"s15":[155229,8805],"s16":[164034,9813],"s17":[173847,9645],"s18":[183492,10317],"s19":[193809,8637],"s2":[202446,9645],"s20":[212091,9981],"s21":[222072,9477],"s22":[231549,9477],"s23":[241026,9981],"s24":[251007,10317],"s25":[261324,9309],"s26":[270633,9981],"s27":[280614,9981],"s28":[290595,10653],"s29":[301248,9309],"s3":[310557,10485],"s30":[321042,10653],"s31":[331695,10149],"s32":[341844,10317],"s33":[352161,10821],"s34":[362982,10989],"s35":[373971,10149],"s36":[384120,10653],"s37":[394773,10653],"s38":[405426,11157],"s39":[416583,9981],"s4":[426564,10653],"s5":[437217,9645],"s6":[446862,10317],"s7":[457179,10485],"s8":[467664,10989],"s9":[478653,9309],"t1":[487962,9813],"t10":[497775,11325],"t11":[509100,12501],"t12":[521601,12501],"t13":[534102,12501],"t14":[546603,13173],"t15":[559776,12333],"t16":[572109,11157],"t17":[583266,15189],"t18":[598455,11829],"t19":[610284,12837],"t2":[623121,9981],"t20":[633102,10317],"t21":[643419,12669],"t22":[656088,11829],"t23":[667917,10653],"t24":[678570,13005],"t25":[691575,12501],"t26":[704076,13845],"t27":[717921,14853],"t28":[732774,11325],"t29":[744099,15357],"t3":[759456,9309],"t30":[768765,14349],"t31":[783114,14517],"t32":[797631,12837],"t33":[810468,14349],"t34":[824817,13341],"t35":[838158,14181],"t36":[852339,12501],"t37":[864840,12501],"t38":[877341,11493],"t39":[888834,14517],"t4":[903351,10821],"t40":[914172,10821],"t41":[924993,12669],"t42":[937662,11829],"t43":[949491,16701],"t44":[966192,14853],"t45":[981045,15021],"t46":[996066,12333],"t47":[1008399,13173],"t48":[1021572,15189],"t49":[1036761,15357],"t5":[1052118,10149],"t50":[1062267,11157],"t51":[1073424,13173],"t52":[1086597,12669],"t53":[1099266,13173],"t54":[1112439,15693],"t55":[1128132,15021],"t56":[1143153,14349],"t57":[1157502,13845],"t58":[1171347,13005],"t59":[1184352,12333],"t6":[1196685,13677],"t60":[1210362,12669],"t61":[1223031,14349],"t62":[1237380,17037],"t63":[1254417,13341],"t64":[1267758,15189],"t65":[1282947,14685],"t66":[1297632,15693],"t67":[1313325,18885],"t68":[1332210,15357],"t69":[1347567,14517],"t7":[1362084,10989],"t70":[1373073,12837],"t71":[1385910,13845],"t72":[1399755,13845],"t73":[1413600,14013],"t74":[1427613,14853],"t75":[1442466,15525],"t76":[1457991,13509],"t77":[1471500,15189],"t78":[1486689,15357],"t79":[1502046,13173],"t8":[1515219,10317],"t80":[1525536,11493],"t81":[1537029,11493],"t82":[1548522,16533],"t83":[1565055,13341],"t84":[1578396,14013],"t85":[1592409,19053],"t86":[1611462,13509],"t87":[1624971,14013],"t88":[1638984,15021],"t89":[1654005,12837],"t9":[1666842,10989],"t90":[1677831,11493],"v1":[1689324,12669],"v10":[1701993,14181],"v11":[1716174,14013],"v12":[1730187,14853],"v13":[1745040,14853],"v14":[1759893,16197],"v15":[1776090,14853],"v16":[1790943,14685],"v17":[1805628,15861],"v18":[1821489,15021],"v19":[1836510,15861],"v2":[1852371,13005],"v20":[1865376,14013],"v21":[1879389,14349],"v22":[1893738,14517],"v23":[1908255,14349],"v24":[1922604,16029],"v25":[1938633,15861],"v26":[1954494,14685],"v27":[1969179,15693],"v28":[1984872,14685],"v29":[1999557,14853],"v3":[2014410,12669],"v30":[2027079,14013],"v31":[2041092,14853],"v32":[2055945,15189],"v33":[2071134,15021],"v34":[2086155,17037],"v35":[2103192,16533],"v36":[2119725,15357],"v37":[2135082,16029],"v38":[2151111,15357],"v39":[2166468,15525],"v4":[2181993,14013],"v40":[2196006,14685],"v41":[2210691,15357],"v42":[2226048,15693],"v43":[2241741,15525],"v44":[2257266,17541],"v45":[2274807,16869],"v46":[2291676,15861],"v47":[2307537,16701],"v48":[2324238,15693],"v5":[2339931,14349],"v6":[2354280,12837],"v7":[2367117,13845],"v8":[2380962,13509],"v9":[2394471,13341]};
+const au=new Audio(),blobs={};let queue=[],unl=false,loading=null;const vOn=()=>fol()?S.fv:S.voice;
+function load(){return loading??=fetch('voce.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{for(const n in CLIP)blobs[n]=URL.createObjectURL(new Blob([b.slice(CLIP[n][0],CLIP[n][0]+CLIP[n][1])],{type:'audio/mpeg'}))}).catch(()=>{loading=null})}
+function next(){const n=queue.shift();if(!n)return;if(!blobs[n]){next();return}au.src=blobs[n];const p=au.play();if(p)p.catch(()=>{})}
+au.onended=next;au.onerror=()=>{if(unl)next()};
+function unlock(){if(unl||!vOn())return;unl=true;au.src='zitto.mp3';const p=au.play();if(p)p.catch(()=>{unl=false});load()}
+addEventListener('click',unlock,true);
+function speak(g,k,W){if(!vOn())return;unl=true;queue=[g+k];for(const x of W){queue.push(`p${g}${x.i}`);for(const y of x.w.slice(0,3))queue.push('v'+y.n)}const q=queue;load().then(()=>{if(q===queue)next()})}
+function hush(){queue=[];au.pause()}
+// Estrazione e vincite
+function winners(g){const on=new Set(S.d[g]),m=holders(g),out=[];P[g].forEach((_,i)=>{if(S.win[g][i])return;const w=Object.keys(m).map(Number).filter(n=>combos(g,card(g,n),k=>on.has(k))[i]).map(n=>({n,name:m[n]}));if(w.length){S.win[g][i]=w;w.at=S.d[g].length;out.push({i,w})}});return out}
+function stop(){clearInterval(timer);timer=null}
+function draw(){const g=S.game;if(over(g)){stop();stage();return}const D=S.d[g],on=new Set(D),rest=(g==='t'?seq(90,1):seq(40)).filter(x=>!on.has(x));if(!rest.length){stop();stage();return}
+ const k=rest[rnd(rest.length)];D.push(k);if(S.cards[g].length)$('dt').open=false;const W=winners(g);for(const x of W)S.win[g][x.i]=x.w.map(y=>({...y,at:D.length}));if(over(g))S.end=split(g).base;if(W.length||rest.length===1)stop();$('ask').hidden=true;stage();money();cards();big(g,k,W);speak(g,k,W);changed()}
+// Collegamento: scrive solo chi conduce, un salvataggio alla volta.
+let writing=false,dirty=false;
+async function push(){if(role!=='host'||!ready)return;if(writing){dirty=true;return}writing=true;
+ do{dirty=false;try{await db.doc('live/state').set({v:4,by:TAB,at:S.at,g:S.game,d:S.d,win:S.win,reg:S.reg,own:S.me.trim()?{id:uid,name:S.me.trim(),t:S.cards.t,s:S.cards.s}:null,rd:S.rd,cost:S.cost,pct:S.pct,jp:S.jp,min:S.min,end:S.end,dealer:S.dealer});status('on')}catch(e){status(e&&e.code==='revoked'?'off':'err')}}while(dirty);writing=false}
+function changed(){S.at=Date.now();save();push()}
+let jt=0;function join(){clearTimeout(jt);jt=setTimeout(()=>{if(!db||!uid||role!=='player')return;const n=S.me.trim(),d=db.doc('players/'+uid);(n?d.set({name:n,t:S.cards.t,s:S.cards.s,lead:canLead,since:S.since||=Date.now()}):d.delete()).catch(()=>{if(!canLead){uid=null;cards()}})},600)}
+const mine=()=>{if(role==='player'&&uid&&!S.cards.t.length&&!S.cards.s.length){const p=S.reg.find(x=>nk(x.name)===nk(S.me));if(p){S.cards={t:[...p.t],s:[...p.s]};cards();save()}}people();money();if(role==='player')join();else changed()};
+function status(x){net=x;const c=S.lead?S.lead.name:S.dealer?S.dealer.name:'';$('net').textContent=S.local?'Partita solo su questo telefono: conduci tu.':x==='wait'?'Cerco la partita…':x==='err'?role==='host'?'Connessione persa: gli altri vedranno le estrazioni appena torna.':'Connessione persa: riprovo da solo.':x==='off'?''+(window.Tavolo.code?'Non collegato: controlla internet.':'Partita solo su questo telefono.')+'':role==='host'?'In diretta: conduci tu.':`Collegato${c?`: conduce ${c}`:': le estrazioni arrivano da sole'}.`;dealers()}
+// Chi conduce: chiunque sia al tavolo può ricevere o prendere il mazzo.
+function two(b,f){const t=b.textContent;let h=0;b.type='button';b.onclick=()=>{if(h){clearTimeout(h);h=0;b.textContent=t;f()}else{b.textContent='Tocca ancora per confermare';h=setTimeout(()=>{h=0;b.textContent=t},2500)}};return b}
+let dk='';function dealers(){const o=$('deal'),live=net==='on'||net==='err',L=live&&role==='host'&&!S.local?joined.filter(p=>p.lead&&p.id!==uid):[],c=S.lead?S.lead.name:S.dealer?S.dealer.name:'',k=JSON.stringify([S.local,net,role,canLead,own,c,L.map(p=>[p.id,p.name])]);if(k===dk)return;dk=k;o.textContent='';
+ const P=t=>{const p=document.createElement('p');p.textContent=t;o.append(p)},B=(t,f,go)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:100%;margin-bottom:8px';if(go)b.className='go';o.append(two(b,f))};
+ if(S.local){P('Stai conducendo una partita solo su questo telefono. Gli altri segnano a mano quello che chiami.');B('Torna alla partita in diretta',()=>{S.local=false;S.reg=[];S.cards={t:[],s:[]};S.marks={};save();ready=false;if(last)receive(last);else{status('off');all()}},true)}
+ else if(!live)P(window.Tavolo.code?'Senza collegamento non si può passare il mazzo.':'Conduci da questo telefono: le altre persone segnano a mano.');
+ else if(role==='host'){P(L.length?'Il mazzo ce l\'hai tu. A chi vuoi passarlo?':'Il mazzo ce l\'hai tu. Quando entra qualcun altro puoi passarglielo da qui.');for(const p of L)B(`Passa il mazzo a ${p.name}`,()=>pass(p));
+ }
+ else if(canLead){P(`Il mazzo ce l'ha ${c||'un\'altra persona'}.`);B('Prendi tu il mazzo',claim,true)}
+ else{P(`Il mazzo ce l'ha ${c||'chi ti ha mandato il link'}.`);P('Vuoi condurre tu? Puoi fare una partita a parte su questo telefono: gli altri segnano a mano quello che chiami.');B('Conduci una partita a parte',()=>{S.local=true;role='solo';Object.assign(S,{d:{t:[],s:[]},win:{t:{},s:{}},reg:[],jp:[0,0,0,0,0],end:null,lead:null,cards:{t:[],s:[]},marks:{},rd:{t:0,s:0},me:S.who||S.me,view:'quote'});$('show').hidden=true;hush();status(net);all()})}}
+async function pass(p){stop();while(writing)await new Promise(f=>setTimeout(f,60));if(role!=='host')return;const before=S.dealer;S.dealer={id:p.id,name:p.name};S.at=Date.now();await push();if(net!=='on'){S.dealer=before;dk='';dealers();return}
+ S.lead=S.me.trim()?{id:uid,name:S.me.trim(),t:[...S.cards.t],s:[...S.cards.s]}:null;role='player';status('on');all();join()}
+function claim(){const l=S.lead;if(l&&l.id!==uid&&nk(l.name)!==nk(S.me)){if(l.id)db.doc('players/'+l.id).set({name:l.name,t:l.t,s:l.s,lead:true,since:1}).catch(()=>{})}
+ S.lead=null;S.dealer={id:uid,name:S.me.trim()};role='host';stop();status('on');all();changed()}
+const leads=o=>{const d=ob(o&&ob(o.dealer).id?o.dealer:!o&&S.dealer?S.dealer:null);return canLead&&(d.id?d.id===uid:own)};
+function receive(o){last=o;if(S.local)return;const L=leads(o),was=role;
+ if(!ready){stop();if(L&&(!o||o.v!==4||S.at>(+o.at||0))){role='host';ready=true;S.dealer={id:uid,name:S.me.trim()};S.at=S.at||Date.now();status('on');all();push();return}
+  const other=L&&ob(o.own).id&&o.own.id!==uid;role=L&&!other?'host':'player';adopt(o||{});ready=true;status('on');if(other)claim();return}
+ if(!o||o.by===TAB||(L&&was==='host'&&writing))return;if(was==='host')stop();
+ if(L&&was!=='host'){role='player';adopt(o);claim();return}
+ role=L?'host':'player';adopt(o);status('on');if(was==='host'&&!L)join()}
+const clear=g=>{for(const k in S.marks)if(k[0]===g)delete S.marks[k]},str=(x,n=20)=>typeof x==='string'?x.slice(0,n):'',ob=x=>x&&typeof x==='object'?x:{};
+function clean(o){const r={d:{},win:{},rd:{},cost:{},pct:{}};for(const g of['t','s']){const lo=g==='t'?1:0,hi=g==='t'?90:39;r.d[g]=o.v===4?[...new Set((Array.isArray(ob(o.d)[g])?o.d[g]:[]).filter(n=>Number.isInteger(n)&&n>=lo&&n<=hi))]:[];r.win[g]={};for(let i=0;i<5;i++){const w=ob(ob(o.win)[g])[i];if(Array.isArray(w)&&w.length){const c=w.map(x=>({n:nums([ob(x).n],g)[0],name:str(ob(x).name),at:+ob(x).at||0})).filter(x=>x.n);if(c.length)r.win[g][i]=c}}
+  r.rd[g]=+ob(o.rd)[g]||0;r.cost[g]=str(ob(o.cost)[g],6)||'0,50';const q=ob(o.pct)[g];r.pct[g]=Array.isArray(q)&&q.length===5?q.map(x=>Math.min(100,Math.max(0,Math.round(+x)||0))):[...UP[g]]}
+ const five=a=>Array.isArray(a)&&a.length===5&&a.every(x=>Number.isInteger(x)&&x>=0)?a:null;if(r.pct.s[2])r.pct.s=[...UP.s];r.jp=five(o.jp)||[0,0,0,0,0];r.min=Number.isInteger(o.min)&&o.min>=0&&o.min<=10000?o.min:30;r.end=r.win.s[2]?five(o.end):null;
+ r.dealer=ob(o.dealer).id?{id:str(o.dealer.id,120),name:str(o.dealer.name)}:null;const pl=p=>({name:str(ob(p).name),t:nums(ob(p).t,'t'),s:nums(ob(p).s,'s')});r.reg=(o.v===4&&Array.isArray(o.reg)?o.reg:[]).slice(0,60).map(pl).filter(p=>p.name);r.own=o.v===4&&o.own?{id:str(o.own.id,120),...pl(o.own)}:null;return r}
+function adopt(o){const was=S.d,wg=S.game,first=!ready,r=clean(o),host=role==='host';for(const g of['t','s'])if(r.rd[g]!==S.rd[g])clear(g);if(r.own&&r.own.name){if(host){S.me=r.own.name;S.cards={t:r.own.t,s:r.own.s}}}r.lead=!host&&r.own&&r.own.name?r.own:null;delete r.own;Object.assign(S,r);if(host)S.at=+o.at||0;
+ if((o.g==='t'||o.g==='s')&&o.g!==S.seen){S.seen=o.g;S.game=o.g}
+ const g=S.game,D=S.d[g],fresh=!first&&wg===g&&D.length===was[g].length+1;const y=scrollY;all();scrollTo(0,y);
+ if(fresh){if(S.cards[g].length)$('dt').open=false;const W=seq(5).filter(i=>S.win[g][i]&&S.win[g][i][0].at===D.length).map(i=>({i,w:S.win[g][i]}));big(g,D.at(-1),W);speak(g,D.at(-1),W)}else if(D.length<was[g].length)$('show').hidden=true}
+async function connect(){const slow=setTimeout(()=>net==='wait'&&status('off'),12000);
+ try{const c=window.claude;if(!c||!c.use)throw 0;const[D,U]=await Promise.all([c.use('db'),c.use('user')]);if(!D)throw 0;db=D;own=!!(U&&await U.isOwner());canLead=own||!!(U&&await U.canEdit());
+  if(U&&(canLead||await U.can('data.write')===true))uid=await U.id();if(!uid)canLead=own;
+  db.doc('live/state').onSnapshot(q=>{const o=q.exists?q.data():null;if(q.metadata.fromCache&&!ready)return;
+   clearTimeout(slow);if(S.local)status('on');receive(o)},()=>{clearTimeout(slow);if(role==='player')role='solo';db=null;status('off');all()});
+  db.collection('players').limit(60).onSnapshot(q=>{joined=q.docs.map(x=>{const p=x.data()||{};return{id:x.id,name:str(p.name),t:nums(p.t,'t'),s:nums(p.s,'s'),lead:p.lead===true}}).filter(p=>p.name);settle();people();money();cards();dealers()},()=>{})
+ }catch(e){clearTimeout(slow);status('off')}}
+function all(){document.documentElement.classList.toggle('s',S.game==='s');
+ for(const b of $('games').children)b.setAttribute('aria-pressed',b.dataset.g===S.game);for(const b of $('views').children){b.setAttribute('aria-pressed',b.dataset.v===S.view);$(b.dataset.v).hidden=b.dataset.v!==S.view}
+ $('ask').hidden=true;if(document.activeElement!==$('me'))$('me').value=S.me;stage();quote();cards();save()}
+// Comandi
+$('games').onclick=e=>{const g=e.target.dataset.g;if(g&&g!==S.game){stop();hush();S.game=g;all();if(!fol())changed()}};
+$('views').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}all()}};
+$('draw').onclick=()=>{const t=Date.now();if(t-busy<500)return;busy=t;if(over(S.game)){ask();return}try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}draw()};
+$('undo').onclick=()=>{stop();hush();const g=S.game;S.d[g].pop();for(const i in S.win[g])if(S.win[g][i][0].at>S.d[g].length)delete S.win[g][i];if(!over('s'))S.end=null;stage();money();cards();changed()};
+$('auto').onclick=()=>{if(timer)stop();else{timer=setInterval(draw,7000);draw()}stage()};
+$('voice').onclick=$('fv').onclick=()=>{const f=fol()?'fv':'voice';S[f]=!S[f];if(S[f])unlock();else hush();stage();cards();save()};
+function ask(){const g=S.game,l=over(g)?left():'';stop();stage();$('askt').textContent=g==='t'?'Ricomincio da capo? Azzero estrazioni e vincitori, i giocatori restano.':over(g)?`Nuova partita?${l?` Si accumula: ${l}.`:''} I giocatori restano.`:'Nessuno ha ancora fatto Sinco: annullo questa partita? L\'accumulo resta com\'era.';$('ask').hidden=false;$('ask').scrollIntoView({block:'nearest'})}
+$('new').onclick=ask;$('no').onclick=()=>$('ask').hidden=true;
+$('yes').onclick=()=>{const g=S.game;if(g==='s'){if(over(g))S.jp=carry();S.end=null}S.d[g]=[];S.win[g]={};S.rd[g]=Date.now();clear(g);all();changed()};
+$('cost').oninput=e=>{S.cost[S.game]=e.target.value;money();changed()};
+const step=d=>{const g=S.game;S.cost[g]=(Math.max(0,cents(g)+d)/100).toFixed(2).replace('.',',');$('cost').value=S.cost[g];money();changed()};$('cm').onclick=()=>step(-10);$('cp').onclick=()=>step(10);
+const setm=c=>{S.min=Math.min(10000,Math.max(0,c));money();changed()};$('mn').oninput=e=>setm(Math.round((parseFloat(e.target.value.replace(',','.'))||0)*10)*10);
+$('mm').onclick=()=>{setm(S.min-10);$('mn').value=cst(S.min)};$('mp').onclick=()=>{setm(S.min+10);$('mn').value=cst(S.min)};
+$('pcs').oninput=e=>{S.pct[S.game][e.target.dataset.i]=Math.min(100,parseInt(e.target.value)||0);money();changed()};
+const setp=a=>{S.pct[S.game]=a;quote();changed()};$('eq').onclick=()=>setp([...EQ[S.game]]);$('cr').onclick=()=>setp([...UP[S.game]]);
+{const b=$('jpz'),t=b.textContent;let h=0;b.onclick=()=>{if(h){clearTimeout(h);h=0;b.textContent=t;S.jp=[0,0,0,0,0];stage();money();changed()}else{b.textContent='Tocca ancora per azzerare';h=setTimeout(()=>{h=0;b.textContent=t},2500)}}}
+$('add').onsubmit=e=>{e.preventDefault();const n=$('pn').value.trim();if(!n)return;if(roster().some(p=>nk(p.name)===nk(n))){$('ph').textContent=`${n} c'è già: usa un altro nome.`;return}S.reg.push({name:n,t:[],s:[]});open=S.reg.length-1;$('pn').value='';$('pn').blur();people();changed()};
+$('me').oninput=e=>{S.me=e.target.value;window.Tavolo.put('ts-nome',S.me.trim());save();cards();mine()};
+$('self').onchange=e=>{S.self=e.target.checked;cards();save()};
+{const b=$('wipe'),t=b.textContent;let h=0;b.onclick=()=>{if(h){clearTimeout(h);h=0;b.textContent=t;for(const n of S.cards[S.game])delete S.marks[S.game+n];cards();save()}else{b.textContent='Tocca ancora per confermare';h=setTimeout(()=>{h=0;b.textContent=t},2500)}}}
+$('cards').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const g=S.game,id=g+b.dataset.n,k=+b.dataset.k;
+ // Con "Segna da sole" attivo un tocco passa al manuale, tenendo i segni già messi.
+ if(S.self){S.self=false;const on=new Set(S.d[g]);for(const n of S.cards[g])S.marks[g+n]=card(g,n).filter(x=>(g==='s'||x)&&on.has(x))}
+ const m=new Set(S.marks[id]||[]);m.has(k)?m.delete(k):m.add(k);S.marks[id]=[...m];const y=scrollY;cards();scrollTo(0,y);save()};
+const views=['tabellone','cartelle','quote','regole'];
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(views.includes(h)&&h!==S.view){S.view=h;all()}});
+function start(d){if(!loading)load();let o=d&&d.d?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(o&&o.v===4){S={...S,...o};if(S.pct.s[2])S.pct.s=[...UP.s];if(S.win.s[2]&&!S.end)S.end=split('s').base}else if(o)S={...S,game:o.game==='s'?'s':'t',me:str(o.me),voice:o.voice!==false,cards:{t:[],s:nums(ob(o.cards).s,'s')}};
+ if(!S.me&&window.Tavolo.code)S.me=window.Tavolo.get('ts-nome')||'';const h=location.hash.slice(1);if(views.includes(h))S.view=h;if(!views.includes(S.view))S.view='tabellone';all();status('wait');connect()}
+const TV=window.Tavolo,solo=TV.get('ts-solo')==='1'&&!TV.code,io=TV.get('ts-nome')||'';
+const pwa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);let ask4=null;
+function inst(){for(const e of document.querySelectorAll('.inst')){e.hidden=pwa||(!ios&&!ask4&&!/Android/.test(navigator.userAgent));e.innerHTML='<h2>Mettila nella schermata Home</h2>'+(ios?'<p style="margin:0">In Safari tocca Condividi, poi "Aggiungi alla schermata Home". La prima volta che la apri da lì ti chiede il codice del tavolo.</p>':ask4?'<button class="go" style="width:100%;margin:0">Installa l\'app</button>':'<p style="margin:0">In Chrome apri il menu con i tre puntini e tocca "Aggiungi a schermata Home".</p>');const b=e.querySelector('button');if(b)b.onclick=async()=>{ask4.prompt();await ask4.userChoice;ask4=null;inst()}}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask4=e;inst()});inst();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role==='host')try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}});
+addEventListener('click',()=>{try{if(net==='on')navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}},{once:true});
+const nome=()=>{const n=$('hn').value.trim();if(!n){$('hm').textContent='Scrivi prima il tuo nome.';$('hn').focus()}else TV.put('ts-nome',n);return n};
+$('he').onclick=()=>{const c=TV.norm($('hc').value);if(!nome())return;if(c.length<4){$('hm').textContent='Scrivi il codice del tavolo.';return}TV.put('ts-solo',null);TV.entra(c)};
+$('hk').onclick=()=>{if(nome()){TV.put('ts-solo',null);TV.entra(TV.nuovo(),true)}};
+$('hs').onclick=()=>{TV.put('ts-solo','1');location.reload()};
+$('hc').onkeydown=e=>{if(e.key==='Enter')$('he').click()};
+two($('ex'),()=>{if(role==='player'&&uid)db.doc('players/'+uid).delete().catch(()=>{});TV.put('ts-solo',null);setTimeout(()=>TV.esci(),400)});if(solo)$('ex').textContent='Torna all\'inizio';
+$('ti').onclick=()=>{const q=qrcode(0,'M');q.addData(TV.link());q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0});$('inv').hidden=false};$('ix').onclick=()=>$('inv').hidden=true;
+$('is').onclick=async()=>{const u=TV.link(),t=`Gioca con noi a tombola e sinco! Tavolo ${TV.code}`;try{if(navigator.share)await navigator.share({title:'Tombola e Sinco',text:t,url:u});else{await navigator.clipboard.writeText(u);$('is').textContent='Link copiato'}}catch(e){if(e.name!=='AbortError'){$('is').textContent=u}}};
+$('hn').value=io;
+addEventListener('ts-rete',e=>{if(S.local||!ready)return;if(!e.detail)status('err');else if(role==='host')push();else status('on')});
+if((TV.code&&io)||solo){$('tv').hidden=solo;$('tc').textContent=$('ic').textContent=TV.code;start()}
+else{$('home').hidden=false;document.querySelector('main').hidden=true;$('games').hidden=$('views').hidden=true;$('net').textContent=TV.code?`Stai entrando al tavolo ${TV.code}.`:'Tutti al tavolo, ognuno dal suo telefono.';if(TV.code){$('hc').value=TV.code;$('hx').hidden=true}}
+}
+</script></body></html>
